@@ -1,0 +1,133 @@
+<div class="rc-page">
+  <div class="container-lg" style="max-width:640px;">
+
+    <!-- Back -->
+    <div class="mb-4">
+      <a [routerLink]="['/profile', currentUserId]"
+         class="d-inline-flex align-items-center gap-1 text-decoration-none"
+         style="color:var(--rc-text-muted);font-size:13px;font-weight:600;">
+        <i class="bi bi-arrow-left"></i> Back to Profile
+      </a>
+    </div>
+
+    <h4 class="fw-800 mb-4" style="color:var(--rc-text);">
+      <i class="bi bi-pencil-square me-2" style="color:var(--rc-primary);"></i>Edit Profile
+    </h4>
+
+    <!-- Loading -->
+    <div class="rc-spinner" *ngIf="loading">
+      <div class="spinner-border text-primary"></div>
+    </div>
+
+    <div *ngIf="!loading">
+
+      <div class="alert alert-danger" *ngIf="error"><i class="bi bi-exclamation-circle me-2"></i>{{ error }}</div>
+      <div class="alert alert-success" *ngIf="success"><i class="bi bi-check-circle me-2"></i>{{ success }}</div>
+
+      <form [formGroup]="editForm" (ngSubmit)="onSubmit()">
+
+        <!-- Basic Info Card -->
+        <div class="card mb-3">
+          <div class="card-body p-4">
+            <h6 class="fw-700 mb-3" style="color:var(--rc-text-muted);text-transform:uppercase;letter-spacing:.05em;font-size:11px;">
+              Basic Information
+            </h6>
+
+            <div class="row g-3 mb-3">
+              <div class="col">
+                <label class="form-label">First Name</label>
+                <input type="text" class="form-control" formControlName="firstName" placeholder="First">
+              </div>
+              <div class="col">
+                <label class="form-label">Last Name</label>
+                <input type="text" class="form-control" formControlName="lastName" placeholder="Last">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Bio</label>
+              <textarea class="form-control" rows="3" formControlName="bio"
+                        placeholder="Tell people about yourself..."
+                        style="resize:none;"></textarea>
+              <div style="font-size:11px;color:var(--rc-text-muted);margin-top:4px;">
+                {{ (editForm.get('bio')?.value || '').length }}/250 characters
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col">
+                <label class="form-label"><i class="bi bi-geo-alt me-1"></i>Location</label>
+                <input type="text" class="form-control" formControlName="location" placeholder="City, Country">
+              </div>
+              <div class="col">
+                <label class="form-label"><i class="bi bi-link-45deg me-1"></i>Website</label>
+                <input type="url" class="form-control" formControlName="website" placeholder="https://...">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Photo Card -->
+        <div class="card mb-3">
+          <div class="card-body p-4">
+            <h6 class="fw-700 mb-3" style="color:var(--rc-text-muted);text-transform:uppercase;letter-spacing:.05em;font-size:11px;">
+              Profile Photo
+            </h6>
+            <label class="form-label">Photo URL</label>
+            <input type="url" class="form-control" formControlName="profilePictureUrl" placeholder="https://your-photo-url.com/image.jpg">
+            <div *ngIf="editForm.get('profilePictureUrl')?.value" class="mt-2 d-flex align-items-center gap-2">
+              <img [src]="editForm.get('profilePictureUrl')?.value"
+                   class="rounded-circle"
+                   style="width:48px;height:48px;object-fit:cover;border:2px solid var(--rc-border);"
+                   onerror="this.style.display='none'"
+                   alt="preview">
+              <span style="font-size:12px;color:var(--rc-text-muted);">Preview</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Business/Creator specific fields -->
+        <div class="card mb-4" *ngIf="role === 'CREATOR' || role === 'BUSINESS'">
+          <div class="card-body p-4">
+            <h6 class="fw-700 mb-1" style="color:var(--rc-text-muted);text-transform:uppercase;letter-spacing:.05em;font-size:11px;">
+              {{ role === 'BUSINESS' ? '🏢 Business Details' : '🎨 Creator Details' }}
+            </h6>
+            <p style="font-size:12px;color:var(--rc-text-muted);margin-bottom:16px;">
+              These appear publicly on your profile
+            </p>
+
+            <div class="mb-3">
+              <label class="form-label">{{ role === 'BUSINESS' ? 'Industry / Category' : 'Content Category' }}</label>
+              <input type="text" class="form-control" formControlName="category"
+                     [placeholder]="role === 'BUSINESS' ? 'e.g. Technology, Healthcare' : 'e.g. Tech, Design, Finance'">
+            </div>
+            <div *ngIf="role === 'BUSINESS'" class="mb-3">
+              <label class="form-label"><i class="bi bi-building me-1"></i>Business Address</label>
+              <input type="text" class="form-control" formControlName="businessAddress" placeholder="Street, City, State">
+            </div>
+            <div class="row g-3">
+              <div class="col">
+                <label class="form-label"><i class="bi bi-envelope me-1"></i>Contact Email</label>
+                <input type="email" class="form-control" formControlName="contactEmail" placeholder="contact@...">
+              </div>
+              <div class="col">
+                <label class="form-label"><i class="bi bi-telephone me-1"></i>Contact Phone</label>
+                <input type="tel" class="form-control" formControlName="contactPhone" placeholder="+1 ...">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Save Button -->
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-5" [disabled]="saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>
+            {{ saving ? 'Saving...' : 'Save Changes' }}
+          </button>
+          <a [routerLink]="['/profile', currentUserId]" class="btn btn-ghost">Cancel</a>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>

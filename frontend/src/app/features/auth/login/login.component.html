@@ -1,0 +1,82 @@
+<div class="auth-page">
+  <div class="auth-card">
+
+    <!-- Header -->
+    <div class="auth-card-header">
+      <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+        <svg width="36" height="36" viewBox="0 0 32 32" fill="none">
+          <rect width="32" height="32" rx="8" fill="rgba(255,255,255,0.2)"/>
+          <circle cx="8" cy="16" r="4" fill="white"/>
+          <circle cx="24" cy="8" r="4" fill="white" opacity=".9"/>
+          <circle cx="24" cy="24" r="4" fill="white" opacity=".9"/>
+          <line x1="12" y1="16" x2="20" y2="9.5" stroke="white" stroke-width="1.8" opacity=".8"/>
+          <line x1="12" y1="16" x2="20" y2="22.5" stroke="white" stroke-width="1.8" opacity=".8"/>
+        </svg>
+        <span style="font-size:22px;font-weight:800;letter-spacing:-0.03em;">RevConnect</span>
+      </div>
+      <p style="opacity:.85;font-size:14px;margin:0;">Welcome back! Sign in to continue</p>
+    </div>
+
+    <!-- Body -->
+    <div class="auth-card-body">
+
+      <div class="alert alert-danger" *ngIf="error">
+        <i class="bi bi-exclamation-circle me-2"></i>{{ error }}
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+        <div class="mb-3">
+          <label class="form-label">Username or Email</label>
+          <div class="input-group">
+            <span class="input-group-text" style="border:1.5px solid var(--rc-border);border-right:none;background:var(--rc-bg);">
+              <i class="bi bi-person" style="color:var(--rc-text-muted);"></i>
+            </span>
+            <input type="text" class="form-control"
+                   [class.is-invalid]="f['usernameOrEmail'].invalid && f['usernameOrEmail'].touched"
+                   formControlName="usernameOrEmail"
+                   placeholder="Enter username or email"
+                   style="border-left:none;"/>
+          </div>
+          <div class="invalid-feedback d-block" *ngIf="f['usernameOrEmail'].invalid && f['usernameOrEmail'].touched">
+            Required
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label">Password</label>
+          <div class="input-group">
+            <span class="input-group-text" style="border:1.5px solid var(--rc-border);border-right:none;background:var(--rc-bg);">
+              <i class="bi bi-lock" style="color:var(--rc-text-muted);"></i>
+            </span>
+            <input [type]="showPassword ? 'text' : 'password'"
+                   class="form-control"
+                   [class.is-invalid]="f['password'].invalid && f['password'].touched"
+                   formControlName="password"
+                   placeholder="Your password"
+                   style="border-left:none;border-right:none;"/>
+            <button class="input-group-text" type="button"
+                    style="border:1.5px solid var(--rc-border);border-left:none;background:var(--rc-bg);cursor:pointer;"
+                    (click)="showPassword = !showPassword">
+              <i [class]="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'" style="color:var(--rc-text-muted);"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 py-2 mb-3"
+                [disabled]="loginForm.invalid || loading">
+          <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+          <span *ngIf="!loading"><i class="bi bi-box-arrow-in-right me-2"></i></span>
+          {{ loading ? 'Signing in...' : 'Sign In' }}
+        </button>
+
+      </form>
+
+      <div class="text-center" style="color:var(--rc-text-muted);font-size:13px;">
+        Don't have an account?
+        <a routerLink="/register" style="color:var(--rc-primary);font-weight:600;">Create one free</a>
+      </div>
+
+    </div>
+  </div>
+</div>

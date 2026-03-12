@@ -1,0 +1,87 @@
+<div class="rc-page">
+  <div class="container-lg" style="max-width:700px;">
+
+    <!-- Header -->
+    <div class="notif-header mb-4">
+      <div>
+        <h4 class="fw-800 mb-1" style="color:var(--rc-text);">
+          <i class="bi bi-bell-fill me-2" style="color:var(--rc-primary);"></i>Notifications
+        </h4>
+        <p style="color:var(--rc-text-muted);font-size:13px;margin:0;">
+          {{ unreadCount }} unread notification{{ unreadCount !== 1 ? 's' : '' }}
+        </p>
+      </div>
+      <div class="notif-actions" *ngIf="notifications.length > 0">
+        <button class="btn btn-outline-primary btn-sm" (click)="markAllAsRead()" *ngIf="unreadCount > 0">
+          <i class="bi bi-check2-all me-1"></i> Mark all read
+        </button>
+        <button class="btn btn-ghost btn-sm" (click)="clearAll()" style="color:var(--rc-danger);">
+          <i class="bi bi-trash3 me-1"></i> Clear all
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="showClearAllConfirm" class="clear-all-panel mb-4">
+      <div>
+        <div class="fw-700" style="color:var(--rc-text);">Clear all notifications?</div>
+        <div style="font-size:13px;color:var(--rc-text-muted);">
+          This will remove every notification from the list.
+        </div>
+      </div>
+      <div class="clear-all-actions">
+        <button class="btn btn-outline-secondary btn-sm" (click)="cancelClearAll()">Cancel</button>
+        <button class="btn btn-danger btn-sm" (click)="confirmClearAll()">
+          <i class="bi bi-trash3 me-1"></i> Clear all
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="rc-spinner" *ngIf="loading">
+      <div class="spinner-border text-primary"></div>
+      <span>Loading notifications...</span>
+    </div>
+
+    <!-- Empty -->
+    <div class="rc-empty" *ngIf="!loading && notifications.length === 0">
+      <div class="rc-empty-icon"><i class="bi bi-bell-slash"></i></div>
+      <h6 class="fw-700">All caught up!</h6>
+      <p style="font-size:13px;">No notifications yet. Start connecting with people.</p>
+    </div>
+
+    <!-- Notifications List -->
+    <div *ngIf="!loading && notifications.length > 0" class="card" style="overflow:hidden;">
+      <div *ngFor="let n of notifications; let last = last"
+           class="notif-item d-flex align-items-start gap-3 p-3"
+           [class.unread]="!n.isRead"
+           [style.border-bottom]="last ? 'none' : '1px solid var(--rc-border)'">
+
+        <!-- Icon -->
+        <div class="d-flex align-items-center justify-content-center flex-shrink-0"
+             style="width:42px;height:42px;border-radius:50%;font-size:18px;"
+             [style.background]="getNotifBg(n.type)">
+          {{ getNotifIcon(n.type) }}
+        </div>
+
+        <!-- Content -->
+        <div class="flex-grow-1 min-w-0" style="cursor:pointer;" (click)="markAsRead(n)">
+          <div class="fw-600" style="font-size:13px;color:var(--rc-text);">{{ n.message }}</div>
+          <div style="font-size:11px;color:var(--rc-text-muted);margin-top:2px;">
+            <i class="bi bi-clock me-1"></i>{{ timeAgo(n.createdAt) }}
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          <div *ngIf="!n.isRead"
+               style="width:8px;height:8px;background:var(--rc-primary);border-radius:50%;"></div>
+          <button class="btn btn-ghost btn-sm p-1" (click)="deleteNotification(n)" title="Dismiss">
+            <i class="bi bi-x-lg" style="font-size:12px;color:var(--rc-text-muted);"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>

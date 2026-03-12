@@ -1,0 +1,172 @@
+<div class="rc-page">
+  <div class="container-lg">
+
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div>
+        <h4 class="fw-800 mb-1" style="color:var(--rc-text);">
+          <i class="bi bi-people-fill me-2" style="color:var(--rc-primary);"></i>My Network
+        </h4>
+        <p style="color:var(--rc-text-muted);font-size:13px;margin:0;">
+          {{ connections.length }} connections · {{ pendingRequests.length }} pending
+        </p>
+      </div>
+    </div>
+
+    <div *ngIf="message"
+         class="alert alert-light border mb-3"
+         style="border-color:var(--rc-border)!important;color:var(--rc-text);background:var(--rc-surface);">
+      {{ message }}
+    </div>
+
+    <!-- Tab Switcher -->
+    <div class="rc-tabs mb-4" style="max-width:480px;">
+      <button class="rc-tab" [class.active]="tab === 'discover'" (click)="tab = 'discover'">
+        <i class="bi bi-search me-1"></i> Discover
+      </button>
+      <button class="rc-tab" [class.active]="tab === 'connections'" (click)="tab = 'connections'">
+        <i class="bi bi-person-check me-1"></i> Connected
+        <span *ngIf="connections.length > 0" class="badge ms-1"
+              style="background:var(--rc-primary-light);color:var(--rc-primary);font-size:10px;">{{ connections.length }}</span>
+      </button>
+      <button class="rc-tab" [class.active]="tab === 'pending'" (click)="tab = 'pending'">
+        <i class="bi bi-hourglass-split me-1"></i> Pending
+        <span *ngIf="pendingRequests.length > 0" class="badge bg-danger ms-1" style="font-size:10px;">{{ pendingRequests.length }}</span>
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="rc-spinner" *ngIf="loading">
+      <div class="spinner-border text-primary"></div>
+      <span>Loading...</span>
+    </div>
+
+    <!-- ═══ DISCOVER TAB ══════════════════════════════════ -->
+    <div *ngIf="tab === 'discover' && !loading">
+      <div class="row g-3">
+        <div class="col-sm-6 col-lg-4" *ngFor="let user of allUsers">
+          <div class="user-card">
+            <!-- Color top -->
+            <div class="user-card-top"
+                 [style.background]="getRoleGradient(user.role)"></div>
+            <div class="p-3 pt-0" style="margin-top:-24px;">
+              <!-- Avatar -->
+              <div class="rc-avatar rc-avatar-md mb-2"
+                   style="border:3px solid var(--rc-surface);box-shadow:var(--rc-shadow);">
+                {{ getInitial(user.username) }}
+              </div>
+              <!-- Name -->
+              <a [routerLink]="['/profile', user.id]"
+                 class="fw-700 text-decoration-none d-block text-truncate"
+                 style="color:var(--rc-text);font-size:14px;">
+                {{ user.fullName || user.username }}
+              </a>
+              <div style="font-size:12px;color:var(--rc-text-muted);">@{{ user.username }}</div>
+              <div class="my-2">
+                <span class="badge"
+                      [class.badge-personal]="user.role === 'PERSONAL' || !user.role"
+                      [class.badge-creator]="user.role === 'CREATOR'"
+                      [class.badge-business]="user.role === 'BUSINESS'">
+                  {{ user.role || 'Personal' }}
+                </span>
+              </div>
+              <p *ngIf="user.bio" class="text-truncate" style="font-size:12px;color:var(--rc-text-muted);margin-bottom:10px;">
+                {{ user.bio }}
+              </p>
+
+              <!-- Action -->
+              <button *ngIf="!isConnected(user.id) && !hasSentRequest(user.id)"
+                      class="btn btn-primary btn-sm w-100"
+                      (click)="sendRequest(user)">
+                <i class="bi bi-person-plus me-1"></i> Connect
+              </button>
+              <div *ngIf="hasSentRequest(user.id)"
+                   class="btn btn-sm w-100 disabled"
+                   style="background:var(--rc-bg);color:var(--rc-text-muted);cursor:default;border:1px solid var(--rc-border);">
+                <i class="bi bi-clock me-1"></i> Request Sent
+              </div>
+              <div *ngIf="isConnected(user.id)"
+                   class="btn btn-sm w-100 disabled"
+                   style="background:#D1FAE5;color:#065F46;cursor:default;border:1px solid #A7F3D0;">
+                <i class="bi bi-check-circle-fill me-1"></i> Connected
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rc-empty" *ngIf="allUsers.length === 0">
+        <div class="rc-empty-icon"><i class="bi bi-people"></i></div>
+        <h6 class="fw-700">No users to discover</h6>
+        <p style="font-size:13px;">Check back later as more people join!</p>
+      </div>
+    </div>
+
+    <!-- ═══ CONNECTIONS TAB ═══════════════════════════════ -->
+    <div *ngIf="tab === 'connections' && !loading">
+      <div class="rc-empty" *ngIf="connections.length === 0">
+        <div class="rc-empty-icon"><i class="bi bi-person-plus"></i></div>
+        <h6 class="fw-700">No connections yet</h6>
+        <p style="font-size:13px;">Discover people to connect with!</p>
+        <button class="btn btn-primary" (click)="tab = 'discover'">
+          <i class="bi bi-search me-1"></i> Find People
+        </button>
+      </div>
+
+      <div class="card" *ngIf="connections.length > 0" style="overflow:hidden;">
+        <div *ngFor="let c of connections; let last = last"
+             class="d-flex align-items-center gap-3 p-3"
+             [style.border-bottom]="last ? 'none' : '1px solid var(--rc-border)'">
+          <div class="rc-avatar rc-avatar-md">{{ getInitial(getOtherUserName(c)) }}</div>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-700 text-sm" style="color:var(--rc-text);">{{ getOtherUserName(c) }}</div>
+            <div style="font-size:12px;color:var(--rc-text-muted);">@{{ getOtherUserUsername(c) }}</div>
+          </div>
+          <div class="d-flex gap-2">
+            <a [routerLink]="['/profile', getOtherUserId(c)]" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-person"></i>
+            </a>
+            <button class="btn btn-ghost btn-sm" (click)="removeConnection(c)"
+                    style="color:var(--rc-danger);" title="Remove connection">
+              <i class="bi bi-person-x"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PENDING TAB ═══════════════════════════════════ -->
+    <div *ngIf="tab === 'pending' && !loading">
+      <div class="rc-empty" *ngIf="pendingRequests.length === 0">
+        <div class="rc-empty-icon"><i class="bi bi-hourglass"></i></div>
+        <h6 class="fw-700">No pending requests</h6>
+        <p style="font-size:13px;">All caught up!</p>
+      </div>
+
+      <div class="card" *ngIf="pendingRequests.length > 0" style="overflow:hidden;">
+        <div *ngFor="let c of pendingRequests; let last = last"
+             class="d-flex align-items-center gap-3 p-3"
+             [style.border-bottom]="last ? 'none' : '1px solid var(--rc-border)'">
+          <div class="rc-avatar rc-avatar-md" style="background:linear-gradient(135deg,#F59E0B,#EF4444);">
+            {{ getInitial(c.requesterFullName || c.requesterUsername || 'U') }}
+          </div>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-700 text-sm" style="color:var(--rc-text);">
+              {{ c.requesterFullName || c.requesterUsername || 'User' }}
+            </div>
+            <div style="font-size:12px;color:var(--rc-text-muted);">wants to connect with you</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary btn-sm" (click)="accept(c)">
+              <i class="bi bi-check-lg me-1"></i> Accept
+            </button>
+            <button class="btn btn-ghost btn-sm" (click)="reject(c)"
+                    style="color:var(--rc-danger);">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

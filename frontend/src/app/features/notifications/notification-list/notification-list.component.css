@@ -1,0 +1,51 @@
+.notif-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.notif-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.clear-all-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--rc-border);
+  border-radius: 16px;
+  background: var(--rc-surface);
+  box-shadow: var(--rc-shadow);
+}
+
+.clear-all-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 576px) {
+  .notif-actions,
+  .clear-all-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .notif-actions .btn,
+  .clear-all-actions .btn {
+    flex: 1 1 0;
+  }
+
+  .clear-all-panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

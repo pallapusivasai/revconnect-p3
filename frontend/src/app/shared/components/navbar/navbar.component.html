@@ -1,0 +1,143 @@
+<nav class="rc-navbar">
+  <div class="container-lg h-100 d-flex align-items-center justify-content-between gap-3">
+
+    <!-- Brand -->
+    <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none" routerLink="/feed">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="url(#g1)"/>
+        <circle cx="8" cy="16" r="4" fill="white"/>
+        <circle cx="24" cy="8" r="4" fill="white" opacity=".9"/>
+        <circle cx="24" cy="24" r="4" fill="white" opacity=".9"/>
+        <line x1="12" y1="16" x2="20" y2="9.5" stroke="white" stroke-width="1.8" opacity=".7"/>
+        <line x1="12" y1="16" x2="20" y2="22.5" stroke="white" stroke-width="1.8" opacity=".7"/>
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#4F46E5"/>
+            <stop offset="1" stop-color="#7C3AED"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <span class="fw-800 fs-5" style="background:linear-gradient(135deg,#4F46E5,#7C3AED);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.03em;">RevConnect</span>
+    </a>
+
+    <div class="navbar-search d-none d-lg-block">
+      <div class="position-relative">
+        <i class="bi bi-search navbar-search-icon"></i>
+        <input type="text"
+               class="form-control navbar-search-input"
+               placeholder="Search people, profiles, and suggestions"
+               [ngModel]="searchQuery"
+               (ngModelChange)="onSearchChange($event)"
+               (focus)="showSuggestions()"
+               (blur)="hideSearchResults()">
+        <div class="navbar-search-panel" *ngIf="showSearchResults">
+          <div class="navbar-search-heading">
+            {{ searchQuery.trim() ? 'Search Results' : 'Suggested People' }}
+          </div>
+          <button *ngFor="let user of visibleSearchResults"
+                  type="button"
+                  class="navbar-search-item"
+                  (mousedown)="goToProfile(user.id)">
+            <div class="rc-avatar rc-avatar-sm">{{ usernameInitial ? (user.username || '?')[0].toUpperCase() : '?' }}</div>
+            <div class="min-w-0 text-start">
+              <div class="fw-700 text-sm text-truncate">{{ user.fullName || user.username }}</div>
+              <div class="text-xs text-muted">@{{ user.username }}</div>
+            </div>
+            <span class="badge"
+                  [class.badge-personal]="user.role === 'PERSONAL' || !user.role"
+                  [class.badge-creator]="user.role === 'CREATOR'"
+                  [class.badge-business]="user.role === 'BUSINESS'">
+              {{ user.role || 'PERSONAL' }}
+            </span>
+          </button>
+          <div class="navbar-search-empty" *ngIf="visibleSearchResults.length === 0">
+            No people found yet.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Nav Links (desktop) -->
+    <div class="d-none d-md-flex align-items-center gap-1">
+      <a class="nav-link" routerLink="/feed" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
+        <i class="bi bi-house-door-fill"></i> Feed
+      </a>
+      <a class="nav-link" routerLink="/network" routerLinkActive="active">
+        <i class="bi bi-people-fill"></i> Network
+      </a>
+      <a class="nav-link position-relative" routerLink="/notifications" routerLinkActive="active">
+        <i class="bi bi-bell-fill"></i> Notifications
+        <span *ngIf="unreadCount > 0"
+              class="position-absolute badge bg-danger rounded-pill"
+              style="top:-2px;right:-4px;font-size:9px;min-width:16px;height:16px;padding:0 4px;display:flex;align-items:center;justify-content:center;">
+          {{ unreadCount > 99 ? '99+' : unreadCount }}
+        </span>
+      </a>
+    </div>
+
+    <!-- Right: Profile Dropdown -->
+    <div class="dropdown">
+      <button class="btn d-flex align-items-center gap-2 px-2 py-1"
+              style="border: 1.5px solid var(--rc-border); border-radius: 99px; background: var(--rc-surface);"
+              data-bs-toggle="dropdown" aria-expanded="false">
+        <div class="rc-avatar rc-avatar-sm">{{ usernameInitial }}</div>
+        <span class="d-none d-sm-block fw-600 text-sm" style="color:var(--rc-text);max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ username }}</span>
+        <i class="bi bi-chevron-down text-xs" style="color:var(--rc-text-muted);"></i>
+      </button>
+
+      <ul class="dropdown-menu dropdown-menu-end shadow mt-2">
+        <!-- User info header -->
+        <li class="px-3 py-2">
+          <div class="d-flex align-items-center gap-2">
+            <div class="rc-avatar rc-avatar-md">{{ usernameInitial }}</div>
+            <div>
+              <div class="fw-700 text-sm" style="color:var(--rc-text);">{{ username }}</div>
+              <span class="badge"
+                    [class.badge-personal]="role === 'PERSONAL'"
+                    [class.badge-creator]="role === 'CREATOR'"
+                    [class.badge-business]="role === 'BUSINESS'">
+                {{ role }}
+              </span>
+            </div>
+          </div>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <a class="dropdown-item d-flex align-items-center gap-2" [routerLink]="['/profile', currentUserId]">
+            <i class="bi bi-person-circle" style="color:var(--rc-primary);font-size:15px;"></i> My Profile
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item d-flex align-items-center gap-2" [routerLink]="['/profile', currentUserId, 'edit']">
+            <i class="bi bi-pencil-square" style="color:var(--rc-primary);font-size:15px;"></i> Edit Profile
+          </a>
+        </li>
+        <!-- Mobile nav links -->
+        <li class="d-md-none"><hr class="dropdown-divider"></li>
+        <li class="d-md-none">
+          <a class="dropdown-item d-flex align-items-center gap-2" routerLink="/feed">
+            <i class="bi bi-house-door"></i> Feed
+          </a>
+        </li>
+        <li class="d-md-none">
+          <a class="dropdown-item d-flex align-items-center gap-2" routerLink="/network">
+            <i class="bi bi-people"></i> Network
+          </a>
+        </li>
+        <li class="d-md-none">
+          <a class="dropdown-item d-flex align-items-center gap-2" routerLink="/notifications">
+            <i class="bi bi-bell"></i> Notifications
+            <span *ngIf="unreadCount > 0" class="badge bg-danger ms-auto">{{ unreadCount }}</span>
+          </a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <button class="dropdown-item d-flex align-items-center gap-2 text-danger" (click)="logout()">
+            <i class="bi bi-box-arrow-right" style="font-size:15px;"></i> Sign Out
+          </button>
+        </li>
+      </ul>
+    </div>
+
+  </div>
+</nav>

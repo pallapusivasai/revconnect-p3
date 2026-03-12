@@ -1,0 +1,185 @@
+version: '3.8'
+
+# ─────────────────────────────────────────────────────────────────────
+# RevConnect — Complete Microservices Docker Compose
+# AWS-ready: Uses environment variables for RDS/S3 when deployed
+# Local: Uses H2 in-memory databases
+# ─────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Discovery Server (Eureka) ────────────────────────────────────
+  discovery-server:
+    build: ./discovery-server
+    container_name: revconnect-discovery
+    ports:
+      - "8761:8761"
+    networks: [revconnect-net]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # ── API Gateway ──────────────────────────────────────────────────
+  api-gateway:
+    build: ./api-gateway
+    container_name: revconnect-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks: [revconnect-net]
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=api-gateway
+      - EUREKA_INSTANCE_PREFER_IP_ADDRESS=false
+      - JWT_SECRET=revconnect-microservices-secret-key-for-jwt-token-generation-minimum-256-bits
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+
+  # ── Auth Service ─────────────────────────────────────────────────
+  auth-service:
+    build: ./auth-service
+    container_name: revconnect-auth
+    ports:
+      - "8081:8081"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks: [revconnect-net]
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=auth-service
+      - EUREKA_INSTANCE_PREFER_IP_ADDRESS=false
+      - JWT_SECRET=revconnect-microservices-secret-key-for-jwt-token-generation-minimum-256-bits
+      - SPRING_DATASOURCE_URL=${AUTH_DB_URL:-jdbc:h2:file:./data/authdb;DB_CLOSE_ON_EXIT=FALSE}
+    volumes:
+      - auth-data:/app/data
+    restart: unless-stopped
+
+  # ── User Service ─────────────────────────────────────────────────
+  user-service:
+    build: ./user-service
+    container_name: revconnect-user
+    ports:
+      - "8082:8082"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks: [revconnect-net]
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=user-service
+      - EUREKA_INSTANCE_PREFER_IP_ADDRESS=false
+      - SPRING_DATASOURCE_URL=${USER_DB_URL:-jdbc:h2:file:./data/userdb;DB_CLOSE_ON_EXIT=FALSE}
+    volumes:
+      - user-data:/app/data
+    restart: unless-stopped
+
+  # ── Post Service ──────────────────────────────────────────────────
+  post-service:
+    build: ./post-service
+    container_name: revconnect-post
+    ports:
+      - "8083:8083"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks: [revconnect-net]
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=post-service
+      - EUREKA_INSTANCE_PREFER_IP_ADDRESS=false
+      - SPRING_DATASOURCE_URL=${POST_DB_URL:-jdbc:h2:file:./data/postdb;DB_CLOSE_ON_EXIT=FALSE}
+    volumes:
+      - post-data:/app/data
+    restart: unless-stopped
+
+  # ── Network Service ───────────────────────────────────────────────
+  network-service:
+    build: ./network-service
+    container_name: revconnect-network
+    ports:
+      - "8084:8084"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks: [revconnect-net]
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=network-service
+      - EUREKA_INSTANCE_PREFER_IP_ADDRESS=false
+      - SPRING_DATASOURCE_URL=${NETWORK_DB_URL:-jdbc:h2:file:./data/networkdb;DB_CLOSE_ON_EXIT=FALSE}
+    volumes:
+      - network-data:/app/data
+    restart: unless-stopped
+
+  # ── Notification Service ──────────────────────────────────────────
+  notification-service:
+    build: ./notification-service
+    container_name: revconnect-notification
+    ports:
+      - "8085:8085"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks: [revconnect-net]
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=notification-service
+      - EUREKA_INSTANCE_PREFER_IP_ADDRESS=false
+      - SPRING_DATASOURCE_URL=${NOTIF_DB_URL:-jdbc:h2:file:./data/notifdb;DB_CLOSE_ON_EXIT=FALSE}
+    volumes:
+      - notif-data:/app/data
+    restart: unless-stopped
+
+  # ── Interaction Service ───────────────────────────────────────────
+  interaction-service:
+    build: ./interaction-service
+    container_name: revconnect-interaction
+    ports:
+      - "8086:8086"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks: [revconnect-net]
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=interaction-service
+      - EUREKA_INSTANCE_PREFER_IP_ADDRESS=false
+      - SPRING_DATASOURCE_URL=${INTERACTION_DB_URL:-jdbc:h2:file:./data/interactiondb;DB_CLOSE_ON_EXIT=FALSE}
+    volumes:
+      - interaction-data:/app/data
+    restart: unless-stopped
+
+  # ── Frontend (Angular) ────────────────────────────────────────────
+  frontend:
+    build: ./frontend
+    container_name: revconnect-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - api-gateway
+    networks: [revconnect-net]
+    restart: unless-stopped
+
+networks:
+  revconnect-net:
+    driver: bridge
+
+volumes:
+  auth-data:
+  user-data:
+  post-data:
+  network-data:
+  notif-data:
+  interaction-data:

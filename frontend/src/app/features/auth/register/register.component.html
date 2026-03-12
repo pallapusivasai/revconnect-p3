@@ -1,0 +1,130 @@
+<div class="auth-page">
+  <div class="auth-card" style="max-width:520px;">
+
+    <!-- Header -->
+    <div class="auth-card-header">
+      <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+        <svg width="36" height="36" viewBox="0 0 32 32" fill="none">
+          <rect width="32" height="32" rx="8" fill="rgba(255,255,255,0.2)"/>
+          <circle cx="8" cy="16" r="4" fill="white"/>
+          <circle cx="24" cy="8" r="4" fill="white" opacity=".9"/>
+          <circle cx="24" cy="24" r="4" fill="white" opacity=".9"/>
+          <line x1="12" y1="16" x2="20" y2="9.5" stroke="white" stroke-width="1.8" opacity=".8"/>
+          <line x1="12" y1="16" x2="20" y2="22.5" stroke="white" stroke-width="1.8" opacity=".8"/>
+        </svg>
+        <span style="font-size:22px;font-weight:800;letter-spacing:-0.03em;">RevConnect</span>
+      </div>
+      <p style="opacity:.85;font-size:14px;margin:0;">Create your professional account</p>
+    </div>
+
+    <div class="auth-card-body">
+
+      <div class="alert alert-danger" *ngIf="error"><i class="bi bi-exclamation-circle me-2"></i>{{ error }}</div>
+      <div class="alert alert-success" *ngIf="success"><i class="bi bi-check-circle me-2"></i>{{ success }}</div>
+
+      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+
+        <!-- Step 1: Account Type -->
+        <div class="mb-4">
+          <label class="form-label">Account Type</label>
+          <div class="row g-2">
+            <div class="col-4" *ngFor="let type of accountTypes">
+              <div class="acct-type-card" [class.selected]="f['role'].value === type.value"
+                   (click)="selectRole(type.value)">
+                <div style="font-size:24px;margin-bottom:4px;">{{ type.icon }}</div>
+                <div style="font-size:12px;font-weight:700;">{{ type.name }}</div>
+                <div style="font-size:10px;opacity:.75;margin-top:2px;">{{ type.desc }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Name Row -->
+        <div class="row g-2 mb-3">
+          <div class="col">
+            <label class="form-label">First Name</label>
+            <input type="text" class="form-control" formControlName="firstName" placeholder="First"/>
+          </div>
+          <div class="col">
+            <label class="form-label">Last Name</label>
+            <input type="text" class="form-control" formControlName="lastName" placeholder="Last"/>
+          </div>
+        </div>
+
+        <!-- Username -->
+        <div class="mb-3">
+          <label class="form-label">Username <span style="color:var(--rc-danger);">*</span></label>
+          <div class="input-group">
+            <span class="input-group-text" style="border:1.5px solid var(--rc-border);border-right:none;background:var(--rc-bg);font-size:13px;color:var(--rc-text-muted);">@</span>
+            <input type="text" class="form-control"
+                   [class.is-invalid]="f['username'].invalid && f['username'].touched"
+                   formControlName="username" placeholder="yourhandle"
+                   style="border-left:none;"/>
+          </div>
+          <div class="invalid-feedback d-block" *ngIf="f['username'].invalid && f['username'].touched">
+            3–50 characters required
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div class="mb-3">
+          <label class="form-label">Email <span style="color:var(--rc-danger);">*</span></label>
+          <div class="input-group">
+            <span class="input-group-text" style="border:1.5px solid var(--rc-border);border-right:none;background:var(--rc-bg);">
+              <i class="bi bi-envelope" style="color:var(--rc-text-muted);"></i>
+            </span>
+            <input type="email" class="form-control"
+                   [class.is-invalid]="f['email'].invalid && f['email'].touched"
+                   formControlName="email" placeholder="your@email.com"
+                   style="border-left:none;"/>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="mb-4">
+          <label class="form-label">Password <span style="color:var(--rc-danger);">*</span></label>
+          <div class="input-group">
+            <span class="input-group-text" style="border:1.5px solid var(--rc-border);border-right:none;background:var(--rc-bg);">
+              <i class="bi bi-lock" style="color:var(--rc-text-muted);"></i>
+            </span>
+            <input [type]="showPassword ? 'text' : 'password'"
+                   class="form-control"
+                   [class.is-invalid]="f['password'].invalid && f['password'].touched"
+                   formControlName="password" placeholder="Min 8 characters"
+                   style="border-left:none;border-right:none;"/>
+            <button type="button" class="input-group-text"
+                    style="border:1.5px solid var(--rc-border);border-left:none;background:var(--rc-bg);cursor:pointer;"
+                    (click)="showPassword = !showPassword">
+              <i [class]="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'" style="color:var(--rc-text-muted);"></i>
+            </button>
+          </div>
+          <!-- Password strength bar -->
+          <div class="mt-2" *ngIf="f['password'].value">
+            <div style="height:4px;border-radius:99px;background:var(--rc-border);overflow:hidden;">
+              <div style="height:100%;border-radius:99px;transition:all .3s;"
+                   [style.width]="passwordStrengthWidth"
+                   [style.background]="passwordStrengthColor"></div>
+            </div>
+            <div style="font-size:11px;color:var(--rc-text-muted);margin-top:3px;">
+              Password strength: <span [style.color]="passwordStrengthColor" style="font-weight:600;">{{ passwordStrengthLabel }}</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 py-2 mb-3"
+                [disabled]="registerForm.invalid || loading">
+          <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+          <span *ngIf="!loading"><i class="bi bi-person-plus me-2"></i></span>
+          {{ loading ? 'Creating account...' : 'Create Account' }}
+        </button>
+
+      </form>
+
+      <div class="text-center" style="color:var(--rc-text-muted);font-size:13px;">
+        Already have an account?
+        <a routerLink="/login" style="color:var(--rc-primary);font-weight:600;">Sign in</a>
+      </div>
+
+    </div>
+  </div>
+</div>
