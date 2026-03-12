@@ -5,8 +5,8 @@ WORKDIR /build
 # copy entire project (parent + modules)
 COPY . .
 
-# build only this module
-RUN mvn -pl api-gateway -am clean package -DskipTests
+# build only this module without compiling stale test sources
+RUN mvn -pl api-gateway -am clean package -Dmaven.test.skip=true
 
 # ── Stage 2: Runtime ───────────────────────
 FROM eclipse-temurin:17-jre-alpine

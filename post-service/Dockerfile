@@ -5,8 +5,8 @@ WORKDIR /build
 # copy entire project (parent + modules)
 COPY . .
 
-# build only this module
-RUN mvn -pl api-gateway -am clean package -DskipTests
+# build only this module without compiling stale test sources
+RUN mvn -pl post-service -am clean package -Dmaven.test.skip=true
 
 # ── Stage 2: Runtime ───────────────────────
 FROM eclipse-temurin:17-jre-alpine
@@ -17,8 +17,8 @@ RUN apk add --no-cache curl
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 USER appuser
 
-COPY --from=builder /build/api-gateway/target/*.jar app.jar
+COPY --from=builder /build/post-service/target/*.jar app.jar
 
-EXPOSE 8080
+EXPOSE 8083
 
 ENTRYPOINT ["java","-jar","app.jar"]

@@ -1,0 +1,16 @@
+.git
+.gitignore
+.idea
+.vscode
+
+**/target
+**/node_modules
+**/.angular
+**/dist
+
+data
+logs
+
+README.md
+DEVELOPER_INSTRUCTIONS.md
+docker-compose.yml
