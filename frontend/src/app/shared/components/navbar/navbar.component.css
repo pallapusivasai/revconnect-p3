@@ -1,6 +1,7 @@
 .navbar-search {
   flex: 1 1 420px;
   max-width: 520px;
+  min-width: 0;
 }
 
 .navbar-search-input {
@@ -61,4 +62,13 @@
   padding: 10px 8px;
   color: var(--rc-text-muted);
   font-size: 13px;
+}
+
+@media (max-width: 991.98px) {
+  .navbar-search {
+    flex-basis: auto;
+    width: 100%;
+    max-width: none;
+    order: 3;
+  }
 }

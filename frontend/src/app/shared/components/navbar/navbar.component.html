@@ -20,7 +20,7 @@
       <span class="fw-800 fs-5" style="background:linear-gradient(135deg,#4F46E5,#7C3AED);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.03em;">RevConnect</span>
     </a>
 
-    <div class="navbar-search d-none d-lg-block">
+    <div class="navbar-search">
       <div class="position-relative">
         <i class="bi bi-search navbar-search-icon"></i>
         <input type="text"
@@ -38,7 +38,7 @@
                   type="button"
                   class="navbar-search-item"
                   (mousedown)="goToProfile(user.id)">
-            <div class="rc-avatar rc-avatar-sm">{{ usernameInitial ? (user.username || '?')[0].toUpperCase() : '?' }}</div>
+            <div class="rc-avatar rc-avatar-sm">{{ getInitial(user.fullName || user.username || '?') }}</div>
             <div class="min-w-0 text-start">
               <div class="fw-700 text-sm text-truncate">{{ user.fullName || user.username }}</div>
               <div class="text-xs text-muted">@{{ user.username }}</div>

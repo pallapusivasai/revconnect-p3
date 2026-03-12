@@ -10,6 +10,7 @@ export class NotificationListComponent implements OnInit {
   loading = true;
   unreadCount = 0;
   showClearAllConfirm = false;
+  loadError = '';
 
   constructor(private notifService: NotificationService) {}
 
@@ -20,7 +21,13 @@ export class NotificationListComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.notifService.getNotifications().pipe(catchError(() => of([]))).subscribe(list => {
+    this.loadError = '';
+    this.notifService.getNotifications().pipe(catchError((err) => {
+      this.loadError = err?.status === 500
+        ? 'Notifications are temporarily unavailable. Please restart the backend services and try again.'
+        : 'Could not load notifications right now.';
+      return of([]);
+    })).subscribe(list => {
       this.notifications = list; this.loading = false;
     });
   }

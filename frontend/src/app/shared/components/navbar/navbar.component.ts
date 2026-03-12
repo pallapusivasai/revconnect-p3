@@ -98,6 +98,10 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.router.navigate(['/profile', userId]);
   }
 
+  getInitial(value: string): string {
+    return (value || '?')[0].toUpperCase();
+  }
+
   hideSearchResults(): void {
     setTimeout(() => this.showSearchResults = false, 150);
   }

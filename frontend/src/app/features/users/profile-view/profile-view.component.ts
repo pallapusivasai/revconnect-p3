@@ -105,8 +105,17 @@ export class ProfileViewComponent implements OnInit {
         post.likedByCurrentUser = false; post.likeCount = Math.max(0, post.likeCount - 1);
       });
     } else {
-      this.postService.likePost(post.id).pipe(catchError(() => of(null))).subscribe(() => {
-        post.likedByCurrentUser = true; post.likeCount++;
+      this.postService.likePost(post.id).pipe(catchError((err) => {
+        if (err?.status === 409) {
+          return of('already-liked');
+        }
+        return of(null);
+      })).subscribe(result => {
+        if (result === null) return;
+        if (!post.likedByCurrentUser) {
+          post.likedByCurrentUser = true;
+          post.likeCount++;
+        }
       });
     }
   }
@@ -153,6 +162,30 @@ export class ProfileViewComponent implements OnInit {
         post.commentCount++;
       }
     });
+  }
+
+  deleteComment(post: Post, comment: Comment): void {
+    if (!confirm('Delete this comment?')) return;
+
+    const removedCount = this.countCommentTree(comment);
+    this.postService.deleteComment(comment.id).pipe(catchError(() => of(null))).subscribe(result => {
+      if (result === null) return;
+      post.comments = this.removeComment(post.comments || [], comment.id);
+      post.commentCount = Math.max(0, post.commentCount - removedCount);
+    });
+  }
+
+  private removeComment(comments: Comment[], commentId: number): Comment[] {
+    return comments
+      .filter(comment => comment.id !== commentId)
+      .map(comment => ({
+        ...comment,
+        replies: this.removeComment(comment.replies || [], commentId)
+      }));
+  }
+
+  private countCommentTree(comment: Comment): number {
+    return 1 + (comment.replies || []).reduce((total, reply) => total + this.countCommentTree(reply), 0);
   }
 
   editProfile(): void { this.router.navigate(['/profile', this.userId, 'edit']); }

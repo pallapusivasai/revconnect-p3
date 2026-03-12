@@ -42,8 +42,12 @@
       <span>Loading notifications...</span>
     </div>
 
+    <div class="alert alert-warning" *ngIf="!loading && loadError">
+      {{ loadError }}
+    </div>
+
     <!-- Empty -->
-    <div class="rc-empty" *ngIf="!loading && notifications.length === 0">
+    <div class="rc-empty" *ngIf="!loading && notifications.length === 0 && !loadError">
       <div class="rc-empty-icon"><i class="bi bi-bell-slash"></i></div>
       <h6 class="fw-700">All caught up!</h6>
       <p style="font-size:13px;">No notifications yet. Start connecting with people.</p>

@@ -195,6 +195,9 @@
                     {{ c.likedByCurrentUser ? 'Unlike' : 'Like' }}<span *ngIf="c.likeCount"> · {{ c.likeCount }}</span>
                   </button>
                   <button class="btn btn-link btn-sm p-0 text-decoration-none" (click)="toggleReplyBox(c)">Reply</button>
+                  <button *ngIf="c.userId === currentUserId"
+                          class="btn btn-link btn-sm p-0 text-decoration-none text-danger"
+                          (click)="deleteComment(post, c)">Delete</button>
                   <span>{{ timeAgo(c.createdAt) }}</span>
                 </div>
                 <div *ngIf="c.showReplyBox" class="d-flex gap-2 mt-2">
@@ -218,6 +221,9 @@
                               (click)="toggleCommentLike(reply)">
                         {{ reply.likedByCurrentUser ? 'Unlike' : 'Like' }}<span *ngIf="reply.likeCount"> · {{ reply.likeCount }}</span>
                       </button>
+                      <button *ngIf="reply.userId === currentUserId"
+                              class="btn btn-link btn-sm p-0 text-decoration-none text-danger"
+                              (click)="deleteComment(post, reply)">Delete</button>
                       <span>{{ timeAgo(reply.createdAt) }}</span>
                     </div>
                   </div>
