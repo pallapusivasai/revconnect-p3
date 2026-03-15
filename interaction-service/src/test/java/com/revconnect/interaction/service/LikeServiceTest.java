@@ -1,6 +1,7 @@
 package com.revconnect.interaction.service;
 
 import com.revconnect.interaction.client.NotificationClient;
+import com.revconnect.interaction.client.UserClient;
 import com.revconnect.interaction.dto.LikeRequest;
 import com.revconnect.interaction.dto.LikeResponse;
 import com.revconnect.interaction.entity.Like;
@@ -15,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -26,6 +28,7 @@ class LikeServiceTest {
 
     @Mock private LikeRepository likeRepository;
     @Mock private NotificationClient notificationClient;
+    @Mock private UserClient userClient;
 
     @InjectMocks private LikeService likeService;
 
@@ -46,6 +49,7 @@ class LikeServiceTest {
         req.setPostId(100L);
         when(likeRepository.existsByPostIdAndUserId(100L, 10L)).thenReturn(false);
         when(likeRepository.save(any(Like.class))).thenReturn(sampleLike);
+        when(userClient.getUserDetails(10L)).thenReturn(Map.of("username", "alice"));
 
         LikeResponse response = likeService.likePost(req, 10L);
 
@@ -76,6 +80,7 @@ class LikeServiceTest {
         req.setPostId(100L);
         when(likeRepository.existsByPostIdAndUserId(100L, 10L)).thenReturn(false);
         when(likeRepository.save(any(Like.class))).thenReturn(sampleLike);
+        when(userClient.getUserDetails(10L)).thenReturn(Map.of("username", "alice"));
         doThrow(new RuntimeException("Notification service down"))
                 .when(notificationClient).sendNotification(any());
 

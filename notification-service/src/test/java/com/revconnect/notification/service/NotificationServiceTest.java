@@ -36,7 +36,7 @@ class NotificationServiceTest {
         sampleNotification = Notification.builder()
                 .id(1L)
                 .userId(10L)
-                .type(NotificationType.LIKE)
+                .type(NotificationType.POST_LIKED)
                 .message("Your post was liked")
                 .isRead(false)
                 .createdAt(LocalDateTime.now())
@@ -48,7 +48,7 @@ class NotificationServiceTest {
     void createNotification_savesAndReturnsResponse() {
         CreateNotificationRequest req = CreateNotificationRequest.builder()
                 .userId(10L)
-                .type(NotificationType.LIKE)
+                .type(NotificationType.POST_LIKED)
                 .message("Your post was liked")
                 .build();
 
@@ -67,7 +67,7 @@ class NotificationServiceTest {
     @DisplayName("getNotifications - returns ordered list for user")
     void getNotifications_returnsListForUser() {
         Notification n2 = Notification.builder()
-                .id(2L).userId(10L).type(NotificationType.COMMENT)
+                .id(2L).userId(10L).type(NotificationType.POST_COMMENTED)
                 .message("Someone commented").isRead(false)
                 .createdAt(LocalDateTime.now().minusMinutes(5))
                 .build();
@@ -96,7 +96,7 @@ class NotificationServiceTest {
         when(notificationRepository.findById(1L)).thenReturn(Optional.of(sampleNotification));
         when(notificationRepository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        NotificationResponse response = notificationService.markAsRead(1L);
+        NotificationResponse response = notificationService.markAsRead(1L, 10L);
 
         assertThat(response.getIsRead()).isTrue();
         verify(notificationRepository).save(any(Notification.class));
@@ -107,7 +107,7 @@ class NotificationServiceTest {
     void markAsRead_notFound_throwsException() {
         when(notificationRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> notificationService.markAsRead(999L))
+        assertThatThrownBy(() -> notificationService.markAsRead(999L, 10L))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Notification not found");
     }
@@ -116,9 +116,9 @@ class NotificationServiceTest {
     @DisplayName("markAllAsRead - marks all unread notifications for user as read")
     void markAllAsRead_marksAllUnread() {
         Notification unread1 = Notification.builder().id(1L).userId(10L)
-                .type(NotificationType.LIKE).message("Like").isRead(false).build();
+                .type(NotificationType.POST_LIKED).message("Like").isRead(false).build();
         Notification unread2 = Notification.builder().id(2L).userId(10L)
-                .type(NotificationType.COMMENT).message("Comment").isRead(false).build();
+                .type(NotificationType.POST_COMMENTED).message("Comment").isRead(false).build();
 
         when(notificationRepository.findByUserIdAndIsRead(10L, false))
                 .thenReturn(List.of(unread1, unread2));
@@ -144,10 +144,7 @@ class NotificationServiceTest {
     @DisplayName("getUnreadCount - returns correct total and unread counts")
     void getUnreadCount_returnsCorrectCounts() {
         when(notificationRepository.countByUserIdAndIsRead(10L, false)).thenReturn(3L);
-        when(notificationRepository.findByUserIdOrderByCreatedAtDesc(10L))
-                .thenReturn(List.of(sampleNotification, sampleNotification, sampleNotification,
-                        Notification.builder().id(4L).userId(10L).type(NotificationType.LIKE)
-                                .message("Read").isRead(true).build()));
+        when(notificationRepository.countByUserId(10L)).thenReturn(4L);
 
         NotificationCountResponse response = notificationService.getUnreadCount(10L);
 
@@ -158,19 +155,19 @@ class NotificationServiceTest {
     @Test
     @DisplayName("deleteNotification - deletes existing notification")
     void deleteNotification_existingId_deletes() {
-        when(notificationRepository.existsById(1L)).thenReturn(true);
+        when(notificationRepository.findById(1L)).thenReturn(Optional.of(sampleNotification));
 
-        notificationService.deleteNotification(1L);
+        notificationService.deleteNotification(1L, 10L);
 
-        verify(notificationRepository).deleteById(1L);
+        verify(notificationRepository).delete(sampleNotification);
     }
 
     @Test
     @DisplayName("deleteNotification - not found throws RuntimeException")
     void deleteNotification_notFound_throwsException() {
-        when(notificationRepository.existsById(999L)).thenReturn(false);
+        when(notificationRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> notificationService.deleteNotification(999L))
+        assertThatThrownBy(() -> notificationService.deleteNotification(999L, 10L))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Notification not found");
     }

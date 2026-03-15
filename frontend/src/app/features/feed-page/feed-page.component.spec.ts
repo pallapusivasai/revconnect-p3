@@ -18,17 +18,11 @@ describe('FeedPageComponent', () => {
   let userServiceSpy: jasmine.SpyObj<UserService>;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
 
-  const mockApi = (data: any) => ({
-    success: true,
-    data,
-    statusCode: 200,
-    timestamp: new Date().toISOString()
-  });
-
   beforeEach(async () => {
 
     postServiceSpy = jasmine.createSpyObj('PostService', [
       'getUserPosts',
+      'getFeed',
       'createPost',
       'likePost',
       'unlikePost',
@@ -46,7 +40,8 @@ describe('FeedPageComponent', () => {
     ]);
 
     authServiceSpy = jasmine.createSpyObj('AuthService', [
-      'getCurrentUserId'
+      'getCurrentUserId',
+      'getCurrentUsername'
     ]);
 
     await TestBed.configureTestingModule({
@@ -77,12 +72,16 @@ describe('FeedPageComponent', () => {
     component = fixture.componentInstance;
 
     authServiceSpy.getCurrentUserId.and.returnValue(1);
+    authServiceSpy.getCurrentUsername.and.returnValue('john');
 
-    postServiceSpy.getUserPosts.and.returnValue(
-      of(mockApi({
-        content: [],
-        last: true
-      }))
+    postServiceSpy.getFeed.and.returnValue(
+      of({
+        posts: [],
+        page: 0,
+        size: 10,
+        totalElements: 0,
+        hasMore: false
+      })
     );
 
     fixture.detectChanges();
@@ -94,16 +93,16 @@ describe('FeedPageComponent', () => {
   });
 
   it('should load feed on init', () => {
-    expect(postServiceSpy.getUserPosts).toHaveBeenCalled();
+    expect(postServiceSpy.getFeed).toHaveBeenCalled();
   });
 
   it('should search users', fakeAsync(() => {
 
     userServiceSpy.searchUsers.and.returnValue(
-      of(mockApi([{ id: 1, username: 'john' }]))
+      of([{ id: 1, username: 'john', email: 'john@test.com', role: 'PERSONAL' } as any])
     );
 
-    component.onSearchInput('john');
+    component.onSearch('john');
 
     tick(500);
 
@@ -116,11 +115,14 @@ describe('FeedPageComponent', () => {
     component.newPostContent = 'Test Post';
 
     postServiceSpy.createPost.and.returnValue(
-      of(mockApi({
+      of({
         id: 1,
         content: 'Test Post',
-        likeCount: 0
-      }))
+        likeCount: 0,
+        commentCount: 0,
+        likedByCurrentUser: false,
+        createdAt: new Date().toISOString()
+      } as any)
     );
 
     component.createPost();
@@ -138,7 +140,7 @@ describe('FeedPageComponent', () => {
     };
 
     postServiceSpy.likePost.and.returnValue(
-      of(mockApi({}))
+      of({})
     );
 
     component.toggleLike(post);
@@ -156,7 +158,7 @@ describe('FeedPageComponent', () => {
     };
 
     postServiceSpy.unlikePost.and.returnValue(
-      of(mockApi({}))
+      of({})
     );
 
     component.toggleLike(post);
@@ -175,29 +177,21 @@ describe('FeedPageComponent', () => {
     };
 
     postServiceSpy.addComment.and.returnValue(
-      of(mockApi({
+      of({
         id: 1,
-        content: 'Nice post'
-      }))
+        content: 'Nice post',
+        userId: 1,
+        postId: 1,
+        createdAt: new Date().toISOString(),
+        likeCount: 0,
+        likedByCurrentUser: false,
+        replies: []
+      } as any)
     );
 
     component.addComment(post);
 
     expect(postServiceSpy.addComment).toHaveBeenCalled();
-
-  });
-
-  it('should follow user', () => {
-
-    const user = { id: 1, username: 'john' } as any;
-
-    userServiceSpy.followUser.and.returnValue(
-      of(mockApi({}))
-    );
-
-    component.follow(user);
-
-    expect(userServiceSpy.followUser).toHaveBeenCalledWith(1);
 
   });
 

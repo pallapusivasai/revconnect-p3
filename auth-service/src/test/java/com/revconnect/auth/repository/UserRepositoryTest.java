@@ -25,7 +25,7 @@ class UserRepositoryTest {
     void setUp() {
         userRepository.deleteAll();
         savedUser = userRepository.save(User.builder()
-                .email("alice@example.com").password("hashed")
+                .email("alice@example.com").username("alice").password("hashed")
                 .firstName("Alice").lastName("Smith").build());
     }
 

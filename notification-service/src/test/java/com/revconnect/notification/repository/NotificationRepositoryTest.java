@@ -25,13 +25,13 @@ class NotificationRepositoryTest {
         notificationRepository.deleteAll();
 
         notificationRepository.save(Notification.builder().userId(10L)
-                .type(NotificationType.LIKE).message("Like 1").isRead(false).build());
+                .type(NotificationType.POST_LIKED).message("Like 1").isRead(false).build());
         notificationRepository.save(Notification.builder().userId(10L)
-                .type(NotificationType.COMMENT).message("Comment 1").isRead(false).build());
+                .type(NotificationType.POST_COMMENTED).message("Comment 1").isRead(false).build());
         notificationRepository.save(Notification.builder().userId(10L)
                 .type(NotificationType.CONNECTION_REQUEST).message("Connection request").isRead(true).build());
         notificationRepository.save(Notification.builder().userId(20L)
-                .type(NotificationType.LIKE).message("Like for user 20").isRead(false).build());
+                .type(NotificationType.POST_LIKED).message("Like for user 20").isRead(false).build());
     }
 
     @Test
@@ -77,7 +77,7 @@ class NotificationRepositoryTest {
     @DisplayName("save - persists notification with createdAt timestamp")
     void save_persistsWithTimestamp() {
         Notification saved = notificationRepository.save(
-                Notification.builder().userId(99L).type(NotificationType.LIKE)
+                Notification.builder().userId(99L).type(NotificationType.POST_LIKED)
                         .message("Test").isRead(false).build());
 
         assertThat(saved.getId()).isNotNull();

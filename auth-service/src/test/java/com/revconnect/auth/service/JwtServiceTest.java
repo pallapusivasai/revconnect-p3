@@ -18,14 +18,14 @@ class JwtServiceTest {
     @BeforeEach
     void setUp() {
         jwtService = new JwtService();
-        ReflectionTestUtils.setField(jwtService, "secret", SECRET);
-        ReflectionTestUtils.setField(jwtService, "expiration", EXPIRATION);
+        ReflectionTestUtils.setField(jwtService, "jwtSecret", SECRET);
+        ReflectionTestUtils.setField(jwtService, "jwtExpiration", EXPIRATION);
     }
 
     @Test
     @DisplayName("generateToken - should create a valid JWT for given userId and email")
     void generateToken_shouldReturnValidJwt() {
-        String token = jwtService.generateToken(1L, "alice@example.com");
+        String token = jwtService.generateToken(1L, "alice@example.com", "alice", "PERSONAL");
         assertThat(token).isNotBlank();
         assertThat(token.split("\\.")).hasSize(3);
     }
@@ -33,14 +33,14 @@ class JwtServiceTest {
     @Test
     @DisplayName("validateToken - valid token should return true")
     void validateToken_validToken_returnsTrue() {
-        String token = jwtService.generateToken(1L, "alice@example.com");
+        String token = jwtService.generateToken(1L, "alice@example.com", "alice", "PERSONAL");
         assertThat(jwtService.validateToken(token)).isTrue();
     }
 
     @Test
     @DisplayName("validateToken - tampered token should return false")
     void validateToken_tamperedToken_returnsFalse() {
-        String token = jwtService.generateToken(1L, "alice@example.com");
+        String token = jwtService.generateToken(1L, "alice@example.com", "alice", "PERSONAL");
         String tampered = token.substring(0, token.length() - 5) + "XXXXX";
         assertThat(jwtService.validateToken(tampered)).isFalse();
     }
@@ -54,22 +54,15 @@ class JwtServiceTest {
     @Test
     @DisplayName("extractUserId - should return correct userId embedded in token")
     void extractUserId_shouldReturnCorrectUserId() {
-        String token = jwtService.generateToken(42L, "bob@example.com");
+        String token = jwtService.generateToken(42L, "bob@example.com", "bob", "PERSONAL");
         assertThat(jwtService.extractUserId(token)).isEqualTo(42L);
-    }
-
-    @Test
-    @DisplayName("extractEmail - should return correct email embedded in token")
-    void extractEmail_shouldReturnCorrectEmail() {
-        String token = jwtService.generateToken(1L, "carol@example.com");
-        assertThat(jwtService.extractEmail(token)).isEqualTo("carol@example.com");
     }
 
     @Test
     @DisplayName("generateToken - different users produce different tokens")
     void generateToken_differentUsers_produceDifferentTokens() {
-        String token1 = jwtService.generateToken(1L, "user1@example.com");
-        String token2 = jwtService.generateToken(2L, "user2@example.com");
+        String token1 = jwtService.generateToken(1L, "user1@example.com", "user1", "PERSONAL");
+        String token2 = jwtService.generateToken(2L, "user2@example.com", "user2", "CREATOR");
         assertThat(token1).isNotEqualTo(token2);
     }
 }

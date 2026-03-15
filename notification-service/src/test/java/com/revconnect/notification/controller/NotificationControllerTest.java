@@ -36,7 +36,7 @@ class NotificationControllerTest {
     private NotificationResponse sampleResponse(boolean isRead) {
         NotificationResponse r = new NotificationResponse();
         r.setId(1L); r.setUserId(10L);
-        r.setType(NotificationType.LIKE);
+        r.setType(NotificationType.POST_LIKED);
         r.setMessage("Your post was liked");
         r.setIsRead(isRead);
         r.setCreatedAt(LocalDateTime.now());
@@ -47,7 +47,7 @@ class NotificationControllerTest {
     @DisplayName("POST /api/notifications - returns 201 with created notification")
     void createNotification_returns201() throws Exception {
         CreateNotificationRequest req = CreateNotificationRequest.builder()
-                .userId(10L).type(NotificationType.LIKE).message("Your post was liked").build();
+                .userId(10L).type(NotificationType.POST_LIKED).message("Your post was liked").build();
 
         when(notificationService.createNotification(any())).thenReturn(sampleResponse(false));
 
@@ -77,9 +77,10 @@ class NotificationControllerTest {
     @Test
     @DisplayName("PUT /api/notifications/{id}/read - returns 200 with read notification")
     void markAsRead_returns200() throws Exception {
-        when(notificationService.markAsRead(1L)).thenReturn(sampleResponse(true));
+        when(notificationService.markAsRead(1L, 10L)).thenReturn(sampleResponse(true));
 
         mockMvc.perform(put("/api/notifications/1/read")
+                        .header("X-User-Id", "10")
                         .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isRead").value(true));
@@ -114,9 +115,10 @@ class NotificationControllerTest {
     @DisplayName("DELETE /api/notifications/{id} - returns 204")
     void deleteNotification_returns204() throws Exception {
         mockMvc.perform(delete("/api/notifications/1")
+                        .header("X-User-Id", "10")
                         .with(csrf()))
                 .andExpect(status().isNoContent());
 
-        verify(notificationService).deleteNotification(1L);
+        verify(notificationService).deleteNotification(1L, 10L);
     }
 }

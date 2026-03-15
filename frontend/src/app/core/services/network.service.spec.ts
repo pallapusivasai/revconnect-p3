@@ -39,7 +39,7 @@ describe('NetworkService', () => {
 
     service.sendRequest(1).subscribe();
 
-    const req = httpMock.expectOne(`${API}/connect/1`);
+    const req = httpMock.expectOne(`${API}/connections/request/1`);
     expect(req.request.method).toBe('POST');
 
   });

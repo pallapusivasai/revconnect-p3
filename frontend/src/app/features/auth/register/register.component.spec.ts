@@ -12,13 +12,6 @@ describe('RegisterComponent', () => {
   let fixture: ComponentFixture<RegisterComponent>;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
 
-  const mockApi = (data: any) => ({
-    success: true,
-    data,
-    statusCode: 200,
-    timestamp: new Date().toISOString()
-  });
-
   beforeEach(async () => {
 
     authServiceSpy = jasmine.createSpyObj('AuthService', ['register']);
@@ -54,12 +47,14 @@ describe('RegisterComponent', () => {
   it('should register user', () => {
 
     authServiceSpy.register.and.returnValue(
-      of(mockApi({
-        token: 'test-token',
+      of({
+        accessToken: 'test-token',
+        tokenType: 'Bearer',
         userId: 1,
         username: 'test',
+        email: 'test@test.com',
         role: 'PERSONAL'
-      }))
+      })
     );
 
     component.registerForm.setValue({

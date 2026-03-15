@@ -32,26 +32,34 @@ class UserProfileControllerTest {
     @MockBean UserProfileService userProfileService;
 
     private UserProfileResponse sampleProfileResponse() {
-        UserProfileResponse r = new UserProfileResponse();
-        r.setId(1L); r.setEmail("alice@example.com");
-        r.setFirstName("Alice"); r.setLastName("Smith");
-        return r;
+        return UserProfileResponse.fromEntity(sampleProfileEntity());
     }
 
     private UserSummaryResponse sampleSummary() {
-        return UserSummaryResponse.builder()
-                .id(1L).email("alice@example.com")
-                .username("alice").fullName("Alice Smith").build();
+        return UserSummaryResponse.fromEntity(sampleProfileEntity());
+    }
+
+    private com.revconnect.user.entity.UserProfile sampleProfileEntity() {
+        com.revconnect.user.entity.UserProfile profile = new com.revconnect.user.entity.UserProfile();
+        profile.setId(1L);
+        profile.setEmail("alice@example.com");
+        profile.setUsername("alice");
+        profile.setFirstName("Alice");
+        profile.setLastName("Smith");
+        profile.setBio("Engineer");
+        profile.setLocation("NYC");
+        profile.setRole("PERSONAL");
+        return profile;
     }
 
     @Test
     @DisplayName("GET /api/users/profile - returns 200 with profile")
     void getCurrentUserProfile_returns200() throws Exception {
-        when(userProfileService.getProfile("alice@example.com"))
+        when(userProfileService.getProfileById(1L))
                 .thenReturn(sampleProfileResponse());
 
         mockMvc.perform(get("/api/users/profile")
-                        .header("X-User-Email", "alice@example.com"))
+                        .header("X-User-Id", 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("alice@example.com"))
                 .andExpect(jsonPath("$.firstName").value("Alice"));
@@ -64,11 +72,11 @@ class UserProfileControllerTest {
         req.setFirstName("Alice"); req.setLastName("Smith");
         req.setBio("Engineer"); req.setLocation("NYC");
 
-        when(userProfileService.updateProfile(eq("alice@example.com"), any(UserProfileRequest.class)))
+        when(userProfileService.updateProfile(eq(1L), any(UserProfileRequest.class)))
                 .thenReturn(sampleProfileResponse());
 
         mockMvc.perform(put("/api/users/profile")
-                        .header("X-User-Email", "alice@example.com")
+                        .header("X-User-Id", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req))
                         .with(csrf()))
@@ -93,7 +101,9 @@ class UserProfileControllerTest {
     void syncUser_returns201() throws Exception {
         SyncUserRequest req = new SyncUserRequest();
         req.setId(1L); req.setEmail("alice@example.com");
+        req.setUsername("alice");
         req.setFirstName("Alice"); req.setLastName("Smith");
+        req.setRole("PERSONAL");
 
         when(userProfileService.syncUser(any(SyncUserRequest.class))).thenReturn(sampleSummary());
 

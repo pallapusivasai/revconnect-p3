@@ -37,9 +37,9 @@ describe('UserService', () => {
 
   it('should update profile', () => {
 
-    service.updateProfile(1, {}).subscribe();
+    service.updateProfile({}).subscribe();
 
-    const req = httpMock.expectOne(`${API}/1`);
+    const req = httpMock.expectOne(`${API}/profile`);
     expect(req.request.method).toBe('PUT');
 
   });

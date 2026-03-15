@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
+import { RouterTestingModule } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 
 import { ProfileEditComponent } from './profile-edit.component';
@@ -14,35 +15,23 @@ describe('ProfileEditComponent', () => {
 
   let userServiceSpy: jasmine.SpyObj<UserService>;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
-  let routerSpy: jasmine.SpyObj<Router>;
-
-  const mockApi = (data: any) => ({
-    success: true,
-    data,
-    statusCode: 200,
-    timestamp: new Date().toISOString()
-  });
+  let router: Router;
 
   beforeEach(async () => {
 
     userServiceSpy = jasmine.createSpyObj(
       'UserService',
-      ['getUserById','updateProfile']
+      ['getCurrentUserProfile','updateProfile']
     );
 
     authServiceSpy = jasmine.createSpyObj(
       'AuthService',
-      ['isBusinessOrCreator']
-    );
-
-    routerSpy = jasmine.createSpyObj(
-      'Router',
-      ['navigate']
+      ['getCurrentUserId', 'getUserRole']
     );
 
     await TestBed.configureTestingModule({
 
-      imports: [ReactiveFormsModule],
+      imports: [ReactiveFormsModule, RouterTestingModule],
 
       declarations: [ProfileEditComponent],
 
@@ -50,16 +39,6 @@ describe('ProfileEditComponent', () => {
 
         { provide: UserService, useValue: userServiceSpy },
         { provide: AuthService, useValue: authServiceSpy },
-        { provide: Router, useValue: routerSpy },
-
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              params: { id: 1 }
-            }
-          }
-        }
 
       ]
 
@@ -68,19 +47,22 @@ describe('ProfileEditComponent', () => {
   });
 
   beforeEach(() => {
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
 
-    authServiceSpy.isBusinessOrCreator
-      .and.returnValue(false);
-
-    userServiceSpy.getUserById
+    authServiceSpy.getCurrentUserId.and.returnValue(1);
+    authServiceSpy.getUserRole.and.returnValue('PERSONAL');
+    userServiceSpy.getCurrentUserProfile
       .and.returnValue(
-
-        of(mockApi({
+        of({
+          id: 1,
+          email: 'john@test.com',
+          username: 'john',
+          role: 'PERSONAL',
           firstName:'John',
           lastName:'Doe',
           bio:'Developer'
-        }))
-
+        } as any)
       );
 
     fixture = TestBed.createComponent(ProfileEditComponent);
@@ -99,30 +81,31 @@ describe('ProfileEditComponent', () => {
 
   it('should initialize form', () => {
 
-    expect(component.profileForm).toBeDefined();
+    expect(component.editForm).toBeDefined();
 
   });
 
   it('should load user profile', () => {
 
-    expect(userServiceSpy.getUserById)
-      .toHaveBeenCalledWith(1);
+    expect(userServiceSpy.getCurrentUserProfile)
+      .toHaveBeenCalled();
 
   });
 
   it('should update profile successfully', () => {
 
     userServiceSpy.updateProfile
-      .and.returnValue(of(mockApi({})));
+      .and.returnValue(of({} as any));
 
     component.onSubmit();
 
     expect(userServiceSpy.updateProfile)
       .toHaveBeenCalled();
 
-    expect(component.saved).toBeTrue();
+    expect(component.success).toContain('Profile updated successfully');
 
     expect(component.loading).toBeFalse();
+    expect(component.saving).toBeFalse();
 
   });
 
@@ -140,9 +123,9 @@ describe('ProfileEditComponent', () => {
     component.onSubmit();
 
     expect(component.error)
-      .toBe('Update failed');
+      .toBe('Failed to update profile. Please try again.');
 
-    expect(component.loading)
+    expect(component.saving)
       .toBeFalse();
 
   });

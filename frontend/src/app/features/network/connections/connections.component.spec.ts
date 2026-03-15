@@ -5,19 +5,16 @@ import { of } from 'rxjs';
 
 import { ConnectionsComponent } from './connections.component';
 import { NetworkService } from '../../../core/services/network.service';
+import { UserService } from '../../../core/services/user.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 describe('ConnectionsComponent', () => {
 
   let component: ConnectionsComponent;
   let fixture: ComponentFixture<ConnectionsComponent>;
   let networkServiceSpy: jasmine.SpyObj<NetworkService>;
-
-  const mockApi = (data: any) => ({
-    success: true,
-    data,
-    statusCode: 200,
-    timestamp: new Date().toISOString()
-  });
+  let userServiceSpy: jasmine.SpyObj<UserService>;
+  let authServiceSpy: jasmine.SpyObj<AuthService>;
 
   beforeEach(async () => {
 
@@ -31,6 +28,8 @@ describe('ConnectionsComponent', () => {
       'rejectRequest',
       'removeConnection'
     ]);
+    userServiceSpy = jasmine.createSpyObj('UserService', ['getAllUsers']);
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['getCurrentUserId', 'getCurrentUsername']);
 
     await TestBed.configureTestingModule({
 
@@ -44,7 +43,9 @@ describe('ConnectionsComponent', () => {
       ],
 
       providers: [
-        { provide: NetworkService, useValue: networkServiceSpy }
+        { provide: NetworkService, useValue: networkServiceSpy },
+        { provide: UserService, useValue: userServiceSpy },
+        { provide: AuthService, useValue: authServiceSpy }
       ]
 
     }).compileComponents();
@@ -53,21 +54,15 @@ describe('ConnectionsComponent', () => {
 
   beforeEach(() => {
 
-    networkServiceSpy.getConnections.and.returnValue(
-      of(mockApi([]))
-    );
+    authServiceSpy.getCurrentUserId.and.returnValue(1);
+    authServiceSpy.getCurrentUsername.and.returnValue('john');
+    networkServiceSpy.getConnections.and.returnValue(of([]));
 
-    networkServiceSpy.getPendingRequests.and.returnValue(
-      of(mockApi([]))
-    );
+    networkServiceSpy.getPendingRequests.and.returnValue(of([]));
 
-    networkServiceSpy.getSentRequests.and.returnValue(
-      of(mockApi([]))
-    );
+    networkServiceSpy.getSentRequests.and.returnValue(of([]));
 
-    networkServiceSpy.getSuggestedConnections.and.returnValue(
-      of([])
-    );
+    userServiceSpy.getAllUsers.and.returnValue(of([] as any));
 
     fixture = TestBed.createComponent(ConnectionsComponent);
     component = fixture.componentInstance;
@@ -87,7 +82,7 @@ describe('ConnectionsComponent', () => {
   it('should send connection request', () => {
 
     networkServiceSpy.sendRequest.and.returnValue(
-      of(mockApi({}))
+      of({})
     );
 
     component.sendRequest({ id: 1 } as any);
@@ -99,7 +94,7 @@ describe('ConnectionsComponent', () => {
   it('should accept connection request', () => {
 
     networkServiceSpy.acceptRequest.and.returnValue(
-      of(mockApi({}))
+      of({})
     );
 
     const connection: any = { id: 1 };
@@ -115,7 +110,7 @@ describe('ConnectionsComponent', () => {
   it('should reject connection request', () => {
 
     networkServiceSpy.rejectRequest.and.returnValue(
-      of(mockApi({}))
+      of({})
     );
 
     const connection: any = { id: 1 };
@@ -131,7 +126,7 @@ describe('ConnectionsComponent', () => {
   it('should remove connection', () => {
 
     networkServiceSpy.removeConnection.and.returnValue(
-      of(mockApi(null))
+      of(null)
     );
 
     const connection: any = {
@@ -145,7 +140,7 @@ describe('ConnectionsComponent', () => {
 
     component.removeConnection(connection);
 
-    expect(networkServiceSpy.removeConnection).toHaveBeenCalled();
+    expect(networkServiceSpy.removeConnection).toHaveBeenCalledWith(2);
 
   });
 

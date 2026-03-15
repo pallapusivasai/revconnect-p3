@@ -11,20 +11,16 @@ describe('NotificationListComponent', () => {
   let fixture: ComponentFixture<NotificationListComponent>;
   let notificationServiceSpy: jasmine.SpyObj<NotificationService>;
 
-  const mockApi = (data: any) => ({
-    success: true,
-    data,
-    statusCode: 200,
-    timestamp: new Date().toISOString()
-  });
-
   beforeEach(async () => {
 
     notificationServiceSpy = jasmine.createSpyObj('NotificationService', [
       'getNotifications',
       'markAsRead',
-      'markAllAsRead'
+      'markAllAsRead',
+      'deleteNotification',
+      'clearAllNotifications'
     ]);
+    Object.defineProperty(notificationServiceSpy, 'unreadCount$', { value: of(0) });
 
     await TestBed.configureTestingModule({
 
@@ -47,7 +43,7 @@ describe('NotificationListComponent', () => {
   beforeEach(() => {
 
     notificationServiceSpy.getNotifications.and.returnValue(
-      of(mockApi({ content: [] }))
+      of([])
     );
 
     fixture = TestBed.createComponent(NotificationListComponent);
@@ -65,26 +61,23 @@ describe('NotificationListComponent', () => {
     expect(notificationServiceSpy.getNotifications).toHaveBeenCalled();
   });
 
-  it('should return unread count', () => {
+  it('should expose unread count from state', () => {
 
-    component.notifications = [
-      { id: 1, read: false } as any,
-      { id: 2, read: true } as any
-    ];
+    component.unreadCount = 1;
 
-    expect(component.getUnreadCount()).toBe(1);
+    expect(component.unreadCount).toBe(1);
 
   });
 
   it('should mark notification as read', () => {
 
     notificationServiceSpy.markAsRead.and.returnValue(
-      of(mockApi(null))
+      of({ id: 1, type: 'POST_LIKED', message: 'Liked', isRead: true, createdAt: new Date().toISOString() } as any)
     );
 
-    const notif: any = { id: 1, read: false };
+    const notif: any = { id: 1, isRead: false };
 
-    component.markRead(notif);
+    component.markAsRead(notif);
 
     expect(notificationServiceSpy.markAsRead).toHaveBeenCalledWith(1);
 

@@ -5,19 +5,14 @@ import { of, throwError } from 'rxjs';
 
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
 
 describe('LoginComponent', () => {
 
   let component: LoginComponent;
   let fixture: ComponentFixture<LoginComponent>;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
-
-  const mockApi = (data: any) => ({
-    success: true,
-    data,
-    statusCode: 200,
-    timestamp: new Date().toISOString()
-  });
+  let notificationServiceSpy: jasmine.SpyObj<NotificationService>;
 
   beforeEach(async () => {
 
@@ -25,6 +20,7 @@ describe('LoginComponent', () => {
       'login',
       'forgotPassword'
     ]);
+    notificationServiceSpy = jasmine.createSpyObj('NotificationService', ['refreshCount']);
 
     await TestBed.configureTestingModule({
 
@@ -40,7 +36,8 @@ describe('LoginComponent', () => {
       ],
 
       providers: [
-        { provide: AuthService, useValue: authServiceSpy }
+        { provide: AuthService, useValue: authServiceSpy },
+        { provide: NotificationService, useValue: notificationServiceSpy }
       ]
 
     }).compileComponents();
@@ -59,12 +56,14 @@ describe('LoginComponent', () => {
   it('should login successfully', () => {
 
     authServiceSpy.login.and.returnValue(
-      of(mockApi({
-        token: 'test-token',
+      of({
+        accessToken: 'test-token',
+        tokenType: 'Bearer',
         userId: 1,
         username: 'john',
+        email: 'john@test.com',
         role: 'PERSONAL'
-      }))
+      })
     );
 
     component.loginForm.setValue({
@@ -75,6 +74,7 @@ describe('LoginComponent', () => {
     component.onSubmit();
 
     expect(authServiceSpy.login).toHaveBeenCalled();
+    expect(notificationServiceSpy.refreshCount).toHaveBeenCalled();
 
   });
 

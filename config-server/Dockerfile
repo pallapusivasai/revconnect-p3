@@ -14,7 +14,9 @@ WORKDIR /app
 
 RUN apk add --no-cache curl
 
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
+    && mkdir -p /app/logs /app/data \
+    && chown -R appuser:appgroup /app
 USER appuser
 
 COPY --from=builder /build/config-server/target/*.jar app.jar

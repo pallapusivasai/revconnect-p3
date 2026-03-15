@@ -29,11 +29,15 @@ class UserProfileServiceTest {
 
     @BeforeEach
     void setUp() {
-        sampleProfile = UserProfile.builder()
-                .id(1L).email("alice@example.com")
-                .firstName("Alice").lastName("Smith")
-                .bio("Software engineer").location("NYC")
-                .build();
+        sampleProfile = new UserProfile();
+        sampleProfile.setId(1L);
+        sampleProfile.setEmail("alice@example.com");
+        sampleProfile.setUsername("alice");
+        sampleProfile.setFirstName("Alice");
+        sampleProfile.setLastName("Smith");
+        sampleProfile.setBio("Software engineer");
+        sampleProfile.setLocation("NYC");
+        sampleProfile.setRole("PERSONAL");
     }
 
     // ── getProfile ────────────────────────────────────────────────────
@@ -91,7 +95,9 @@ class UserProfileServiceTest {
     void syncUser_profileNotFound_createsNew() {
         SyncUserRequest req = new SyncUserRequest();
         req.setId(10L); req.setEmail("bob@example.com");
+        req.setUsername("bob");
         req.setFirstName("Bob"); req.setLastName("Jones");
+        req.setRole("PERSONAL");
 
         when(userProfileRepository.findById(10L)).thenReturn(Optional.empty());
         when(userProfileRepository.save(any(UserProfile.class))).thenAnswer(inv -> {
@@ -111,7 +117,9 @@ class UserProfileServiceTest {
     void syncUser_existingProfile_updates() {
         SyncUserRequest req = new SyncUserRequest();
         req.setId(1L); req.setEmail("alice@example.com");
+        req.setUsername("alice");
         req.setFirstName("Alicia"); req.setLastName("Smith");
+        req.setRole("PERSONAL");
 
         when(userProfileRepository.findById(1L)).thenReturn(Optional.of(sampleProfile));
         when(userProfileRepository.save(any(UserProfile.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -130,10 +138,10 @@ class UserProfileServiceTest {
         req.setFirstName("Alice"); req.setLastName("Smith");
         req.setBio("New bio"); req.setLocation("LA");
 
-        when(userProfileRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(sampleProfile));
+        when(userProfileRepository.findById(1L)).thenReturn(Optional.of(sampleProfile));
         when(userProfileRepository.save(any(UserProfile.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        UserProfileResponse response = userProfileService.updateProfile("alice@example.com", req);
+        UserProfileResponse response = userProfileService.updateProfile(1L, req);
 
         assertThat(response.getBio()).isEqualTo("New bio");
         assertThat(response.getLocation()).isEqualTo("LA");

@@ -39,8 +39,9 @@ describe('PostService', () => {
 
     service.likePost(1).subscribe();
 
-    const req = httpMock.expectOne(`${API}/1/like`);
+    const req = httpMock.expectOne(`${environment.apiUrl}/interactions/likes`);
     expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ postId: 1 });
 
   });
 

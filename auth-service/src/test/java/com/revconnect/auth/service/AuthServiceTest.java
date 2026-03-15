@@ -41,8 +41,10 @@ class AuthServiceTest {
     void setUp() {
         testUser = User.builder()
                 .id(1L).email("alice@example.com")
+                .username("alice")
                 .password("encoded-password")
                 .firstName("Alice").lastName("Smith")
+                .role("PERSONAL")
                 .build();
 
         testRefreshToken = RefreshToken.builder()
@@ -56,14 +58,18 @@ class AuthServiceTest {
     @Test
     @DisplayName("register - happy path creates user and returns tokens")
     void register_happyPath_returnsAuthResponse() {
-        RegisterRequest req = RegisterRequest.builder()
-                .email("alice@example.com").password("password1")
-                .firstName("Alice").lastName("Smith").build();
+        RegisterRequest req = new RegisterRequest();
+        req.setEmail("alice@example.com");
+        req.setUsername("alice");
+        req.setPassword("password1");
+        req.setFirstName("Alice");
+        req.setLastName("Smith");
 
         when(userRepository.existsByEmail(req.getEmail())).thenReturn(false);
+        when(userRepository.existsByUsername(req.getUsername())).thenReturn(false);
         when(passwordEncoder.encode(req.getPassword())).thenReturn("encoded-password");
         when(userRepository.save(any(User.class))).thenReturn(testUser);
-        when(jwtService.generateToken(anyLong(), anyString())).thenReturn("access-token");
+        when(jwtService.generateToken(anyLong(), anyString(), anyString(), anyString())).thenReturn("access-token");
         when(refreshTokenService.createRefreshToken(anyLong())).thenReturn(testRefreshToken);
         when(restTemplate.postForEntity(anyString(), any(), eq(Void.class))).thenReturn(null);
 
@@ -72,6 +78,7 @@ class AuthServiceTest {
         assertThat(response.getAccessToken()).isEqualTo("access-token");
         assertThat(response.getRefreshToken()).isEqualTo("refresh-uuid-token");
         assertThat(response.getEmail()).isEqualTo("alice@example.com");
+        assertThat(response.getUsername()).isEqualTo("alice");
         assertThat(response.getUserId()).isEqualTo(1L);
         assertThat(response.getTokenType()).isEqualTo("Bearer");
         verify(userRepository).save(any(User.class));
@@ -80,8 +87,12 @@ class AuthServiceTest {
     @Test
     @DisplayName("register - duplicate email throws RuntimeException")
     void register_duplicateEmail_throwsException() {
-        RegisterRequest req = RegisterRequest.builder()
-                .email("alice@example.com").password("pw").firstName("A").lastName("S").build();
+        RegisterRequest req = new RegisterRequest();
+        req.setEmail("alice@example.com");
+        req.setUsername("alice");
+        req.setPassword("password123");
+        req.setFirstName("A");
+        req.setLastName("S");
 
         when(userRepository.existsByEmail("alice@example.com")).thenReturn(true);
 
@@ -97,12 +108,13 @@ class AuthServiceTest {
     @Test
     @DisplayName("login - correct credentials return tokens")
     void login_correctCredentials_returnsAuthResponse() {
-        LoginRequest req = LoginRequest.builder()
-                .email("alice@example.com").password("password1").build();
+        LoginRequest req = new LoginRequest();
+        req.setUsernameOrEmail("alice@example.com");
+        req.setPassword("password1");
 
-        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(testUser));
+        when(userRepository.findByUsernameOrEmail("alice@example.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("password1", "encoded-password")).thenReturn(true);
-        when(jwtService.generateToken(1L, "alice@example.com")).thenReturn("access-token");
+        when(jwtService.generateToken(1L, "alice@example.com", "alice", "PERSONAL")).thenReturn("access-token");
         when(refreshTokenService.createRefreshToken(1L)).thenReturn(testRefreshToken);
         when(restTemplate.postForEntity(anyString(), any(), eq(Void.class))).thenReturn(null);
 
@@ -115,28 +127,30 @@ class AuthServiceTest {
     @Test
     @DisplayName("login - unknown email throws RuntimeException")
     void login_unknownEmail_throwsException() {
-        LoginRequest req = LoginRequest.builder()
-                .email("nobody@example.com").password("pw").build();
+        LoginRequest req = new LoginRequest();
+        req.setUsernameOrEmail("nobody@example.com");
+        req.setPassword("pw");
 
-        when(userRepository.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+        when(userRepository.findByUsernameOrEmail("nobody@example.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authService.login(req))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("Invalid email or password");
+                .hasMessageContaining("Invalid credentials");
     }
 
     @Test
     @DisplayName("login - wrong password throws RuntimeException")
     void login_wrongPassword_throwsException() {
-        LoginRequest req = LoginRequest.builder()
-                .email("alice@example.com").password("wrong").build();
+        LoginRequest req = new LoginRequest();
+        req.setUsernameOrEmail("alice@example.com");
+        req.setPassword("wrong");
 
-        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(testUser));
+        when(userRepository.findByUsernameOrEmail("alice@example.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("wrong", "encoded-password")).thenReturn(false);
 
         assertThatThrownBy(() -> authService.login(req))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("Invalid email or password");
+                .hasMessageContaining("Invalid credentials");
     }
 
     // ── Refresh ───────────────────────────────────────────────────────
@@ -150,7 +164,7 @@ class AuthServiceTest {
         when(refreshTokenService.findByToken("refresh-uuid-token")).thenReturn(Optional.of(testRefreshToken));
         when(refreshTokenService.verifyExpiration(testRefreshToken)).thenReturn(testRefreshToken);
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
-        when(jwtService.generateToken(1L, "alice@example.com")).thenReturn("new-access-token");
+        when(jwtService.generateToken(1L, "alice@example.com", "alice", "PERSONAL")).thenReturn("new-access-token");
 
         TokenRefreshResponse response = authService.refreshToken(req);
 

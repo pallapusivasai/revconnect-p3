@@ -21,13 +21,6 @@ describe('ProfileViewComponent', () => {
   let networkServiceSpy: jasmine.SpyObj<NetworkService>;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
 
-  const mockApi = (data: any) => ({
-    success: true,
-    data,
-    statusCode: 200,
-    timestamp: new Date().toISOString()
-  });
-
   beforeEach(async () => {
 
     userServiceSpy = jasmine.createSpyObj('UserService', [
@@ -44,11 +37,15 @@ describe('ProfileViewComponent', () => {
 
     networkServiceSpy = jasmine.createSpyObj('NetworkService', [
       'follow',
-      'unfollow'
+      'unfollow',
+      'getFollowerCount',
+      'getFollowingCount',
+      'isFollowing'
     ]);
 
     authServiceSpy = jasmine.createSpyObj('AuthService', [
-      'getCurrentUserId'
+      'getCurrentUserId',
+      'getCurrentUsername'
     ]);
 
     await TestBed.configureTestingModule({
@@ -85,25 +82,32 @@ describe('ProfileViewComponent', () => {
   beforeEach(() => {
 
     authServiceSpy.getCurrentUserId.and.returnValue(2);
+    authServiceSpy.getCurrentUsername.and.returnValue('currentuser');
 
     userServiceSpy.getUserById.and.returnValue(
-      of(mockApi({
+      of({
         id: 1,
+        email: 'john@test.com',
+        username: 'john',
+        role: 'PERSONAL',
         fullName: 'John Doe',
         bio: 'Developer',
-        followerCount: 5,
-        followingCount: 3,
-        connectionCount: 2,
-        isFollowing: false
-      }))
+        createdAt: new Date().toISOString()
+      } as any)
     );
 
     postServiceSpy.getUserPosts.and.returnValue(
-      of(mockApi({
-        content: [],
-        last: true
-      }))
+      of({
+        posts: [],
+        page: 0,
+        size: 20,
+        totalElements: 0,
+        hasMore: false
+      })
     );
+    networkServiceSpy.getFollowerCount.and.returnValue(of(5));
+    networkServiceSpy.getFollowingCount.and.returnValue(of(3));
+    networkServiceSpy.isFollowing.and.returnValue(of(false));
 
     fixture = TestBed.createComponent(ProfileViewComponent);
     component = fixture.componentInstance;
@@ -127,15 +131,15 @@ describe('ProfileViewComponent', () => {
   it('should follow user', () => {
 
     networkServiceSpy.follow.and.returnValue(
-      of(mockApi({
+      of({
         id: 1,
         requesterId: 2,
         addresseeId: 1,
         status: 'ACCEPTED'
-      }))
+      })
     );
 
-    component.profile.isFollowing = false;
+    component.isFollowing = false;
 
     component.toggleFollow();
 
@@ -146,15 +150,10 @@ describe('ProfileViewComponent', () => {
   it('should unfollow user', () => {
 
     networkServiceSpy.unfollow.and.returnValue(
-      of({
-        success: true,
-        data: undefined,
-        statusCode: 200,
-        timestamp: new Date().toISOString()
-      })
+      of({})
     );
 
-    component.profile.isFollowing = true;
+    component.isFollowing = true;
 
     component.toggleFollow();
 
